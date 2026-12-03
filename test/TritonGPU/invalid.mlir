@@ -350,6 +350,35 @@ tt.func public @local_atomic_scatter_rmw_bad_value_kind(%values: tensor<32x!tt.p
 
 // -----
 
+#blocked = #ttg.blocked<{sizePerThread = [1, 1, 1], threadsPerWarp = [1, 4, 8], warpsPerCTA = [1, 4, 1], order = [2, 1, 0]}>
+#shared = #ttg.swizzled_shared<{vec = 1, perPhase = 1, maxPhase = 1, order = [1, 0]}>
+#smem = #ttg.shared_memory
+module attributes {"ttg.num-warps" = 4 : i32} {
+tt.func public @local_gather_encoding_rank_mismatch(%src: !ttg.memdesc<2x16x8xf32, #shared, #smem, mutable>,
+                                                    %indices: tensor<2x16x8xi32, #blocked>) {
+    // expected-error @+1 {{indices has rank 3 but memdesc encoding has rank 2}}
+    %0 = ttg.local_gather %src[%indices] {axis = 1 : i32} : !ttg.memdesc<2x16x8xf32, #shared, #smem, mutable>, tensor<2x16x8xi32, #blocked> -> tensor<2x16x8xf32, #blocked>
+    tt.return
+}
+}
+
+// -----
+
+#blocked = #ttg.blocked<{sizePerThread = [1, 1, 1], threadsPerWarp = [1, 4, 8], warpsPerCTA = [1, 4, 1], order = [2, 1, 0]}>
+#shared = #ttg.swizzled_shared<{vec = 1, perPhase = 1, maxPhase = 1, order = [1, 0]}>
+#smem = #ttg.shared_memory
+module attributes {"ttg.num-warps" = 4 : i32} {
+tt.func public @local_scatter_encoding_rank_mismatch(%dst: !ttg.memdesc<2x16x8xf32, #shared, #smem, mutable>,
+                                                     %indices: tensor<2x16x8xi32, #blocked>,
+                                                     %values: tensor<2x16x8xf32, #blocked>) {
+    // expected-error @+1 {{values has rank 3 but memdesc encoding has rank 2}}
+    ttg.local_scatter %dst[%indices], %values {axis = 1 : i32} : !ttg.memdesc<2x16x8xf32, #shared, #smem, mutable>, tensor<2x16x8xi32, #blocked>, tensor<2x16x8xf32, #blocked>
+    tt.return
+}
+}
+
+// -----
+
 #shared = #ttg.swizzled_shared<{vec = 8, perPhase = 1, maxPhase = 4, order = [0, 1]}>
 #shared1d = #ttg.swizzled_shared<{vec = 8, perPhase = 1, maxPhase = 4, order = [0]}>
 #smem = #ttg.shared_memory

@@ -1041,6 +1041,8 @@ LogicalResult LocalGatherOp::verify() {
   if (srcTy.getRank() != indicesTy.getRank()) {
     return emitError("source and indices must have the same rank");
   }
+  if (failed(verifySharedMemoryRank(*this, indicesTy, srcTy, "indices")))
+    return failure();
 
   // Verify axis is valid
   if (axis >= srcTy.getRank()) {
@@ -1088,6 +1090,8 @@ LogicalResult LocalScatterOp::verify() {
   if (dstTy.getRank() != indicesTy.getRank()) {
     return emitError("destination and indices must have the same rank");
   }
+  if (failed(verifySharedMemoryRank(*this, valuesTy, dstTy, "values")))
+    return failure();
 
   // Verify axis is valid
   if (axis >= dstTy.getRank()) {
